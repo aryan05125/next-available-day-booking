@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { DoctorModule } from './doctor/doctor.module';
 
 @Module({
   imports: [
@@ -14,13 +15,15 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         type: 'postgres',
         host: config.get<string>('DB_HOST'),
         port: config.get<number>('DB_PORT'),
-        username: config.get<string>('DB_USERNAME'),
-        password: config.get<string>('DB_PASSWORD'),
+        username: config.get<string>('DB_USER'),
+        password: config.get<string>('DB_PASS'),
         database: config.get<string>('DB_NAME'),
         autoLoadEntities: true,
         synchronize: true,
       }),
     }),
+
+    DoctorModule,
   ],
 })
 export class AppModule {}
