@@ -1,4 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  OneToMany,
+} from 'typeorm';
+import { Patient } from '../../patient/entities/patient.entity';
 
 @Entity('doctors')
 export class Doctor {
@@ -26,7 +32,6 @@ export class Doctor {
   @Column()
   slotDuration: number;
 
- 
   @Column({ default: 0 })
   totalSlots: number;
 
@@ -41,4 +46,7 @@ export class Doctor {
 
   @Column({ nullable: true })
   manualCapacity: number;
+
+  @OneToMany(() => Patient, (patient) => patient.doctor)
+  patients: Patient[];
 }
