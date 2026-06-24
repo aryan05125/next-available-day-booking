@@ -7,10 +7,14 @@ export class CreateDoctorDto {
 
   weeklyOff: string[];
 
- 
   startTime: string;
 
   endTime: string;
 
   slotDuration: number;
+
+ 
+  isManualCapacity?: boolean;
+
+  manualCapacity?: number;
 }

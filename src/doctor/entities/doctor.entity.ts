@@ -17,7 +17,6 @@ export class Doctor {
   @Column('simple-array')
   weeklyOff: string[];
 
- 
   @Column()
   startTime: string;
 
@@ -26,4 +25,20 @@ export class Doctor {
 
   @Column()
   slotDuration: number;
+
+ 
+  @Column({ default: 0 })
+  totalSlots: number;
+
+  @Column({ default: 0 })
+  bookedSlots: number;
+
+  @Column({ default: 0 })
+  availableSlots: number;
+
+  @Column({ default: false })
+  isManualCapacity: boolean;
+
+  @Column({ nullable: true })
+  manualCapacity: number;
 }
