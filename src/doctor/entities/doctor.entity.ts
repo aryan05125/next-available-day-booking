@@ -16,4 +16,14 @@ export class Doctor {
 
   @Column('simple-array')
   weeklyOff: string[];
+
+ 
+  @Column()
+  startTime: string;
+
+  @Column()
+  endTime: string;
+
+  @Column()
+  slotDuration: number;
 }

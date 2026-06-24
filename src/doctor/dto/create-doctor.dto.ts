@@ -1,6 +1,16 @@
 export class CreateDoctorDto {
-    name: string;
-    specialization?: string;
-    availableDays: string[];
-    weeklyOff: string[];
-  }
+  name: string;
+
+  specialization?: string;
+
+  availableDays: string[];
+
+  weeklyOff: string[];
+
+ 
+  startTime: string;
+
+  endTime: string;
+
+  slotDuration: number;
+}
