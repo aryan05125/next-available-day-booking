@@ -4,7 +4,9 @@ import {
   Column,
   OneToMany,
 } from 'typeorm';
+
 import { Patient } from '../../patient/entities/patient.entity';
+import { Appointment } from '../../appointment/entities/appointment.entity';
 
 @Entity('doctors')
 export class Doctor {
@@ -47,6 +49,15 @@ export class Doctor {
   @Column({ nullable: true })
   manualCapacity: number;
 
-  @OneToMany(() => Patient, (patient) => patient.doctor)
+  @OneToMany(
+    () => Patient,
+    (patient) => patient.doctor,
+  )
   patients: Patient[];
+
+  @OneToMany(
+    () => Appointment,
+    (appointment) => appointment.doctor,
+  )
+  appointments: Appointment[];
 }
