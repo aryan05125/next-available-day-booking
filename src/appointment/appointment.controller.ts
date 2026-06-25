@@ -1,5 +1,12 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+} from '@nestjs/common';
 import { AppointmentService } from './appointment.service';
+import { CreateAppointmentDto } from './dto/create-appointment.dto';
 
 @Controller('appointment')
 export class AppointmentController {
@@ -9,10 +16,35 @@ export class AppointmentController {
 
   @Get('doctor/:doctorId/availability')
   getDoctorAvailability(
-    @Param('doctorId') doctorId: number,
+    @Param('doctorId') doctorId: string,
   ) {
     return this.appointmentService.getDoctorAvailability(
       Number(doctorId),
+    );
+  }
+
+  @Get('doctor/:doctorId/today-availability')
+  getTodayAvailability(
+    @Param('doctorId') doctorId: string,
+  ) {
+    return this.appointmentService.getTodayAvailability(
+      Number(doctorId),
+    );
+  }
+
+  @Post('confirm')
+  confirmBooking(
+    @Body() createAppointmentDto: CreateAppointmentDto,
+  ) {
+    const { doctorId, patientId, appointmentTime, slotTime, appointmentDate } = createAppointmentDto;
+    
+     const finalSlotTime = slotTime || appointmentTime;
+
+    return this.appointmentService.bookAppointment(
+      Number(doctorId),
+      Number(patientId),
+      finalSlotTime, 
+      new Date(appointmentDate),
     );
   }
 }
