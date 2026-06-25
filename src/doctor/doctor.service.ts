@@ -1,6 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+
 import { Doctor } from './entities/doctor.entity';
 import { CreateDoctorDto } from './dto/create-doctor.dto';
 
@@ -11,18 +15,41 @@ export class DoctorService {
     private doctorRepository: Repository<Doctor>,
   ) {}
 
-  create(createDoctorDto: CreateDoctorDto) {
+  async create(createDoctorDto: CreateDoctorDto) {
     let totalSlots = 0;
 
-    if (
-      createDoctorDto.isManualCapacity &&
-      createDoctorDto.manualCapacity
-    ) {
+    const start = new Date(
+      `2000-01-01T${createDoctorDto.startTime}:00`,
+    );
+
+    const end = new Date(
+      `2000-01-01T${createDoctorDto.endTime}:00`,
+    );
+
+    if (end <= start) {
+      throw new BadRequestException(
+        'End time must be greater than start time',
+      );
+    }
+
+    if (createDoctorDto.slotDuration <= 0) {
+      throw new BadRequestException(
+        'Slot duration must be greater than zero',
+      );
+    }
+
+    if (createDoctorDto.isManualCapacity) {
+      if (
+        !createDoctorDto.manualCapacity ||
+        createDoctorDto.manualCapacity <= 0
+      ) {
+        throw new BadRequestException(
+          'Manual capacity must be greater than zero',
+        );
+      }
+
       totalSlots = createDoctorDto.manualCapacity;
     } else {
-      const start = new Date(`2000-01-01T${createDoctorDto.startTime}:00`);
-      const end = new Date(`2000-01-01T${createDoctorDto.endTime}:00`);
-
       const totalMinutes =
         (end.getTime() - start.getTime()) / (1000 * 60);
 
@@ -38,10 +65,10 @@ export class DoctorService {
       availableSlots: totalSlots,
     });
 
-    return this.doctorRepository.save(doctor);
+    return await this.doctorRepository.save(doctor);
   }
 
-  findAll() {
-    return this.doctorRepository.find();
+  async findAll() {
+    return await this.doctorRepository.find();
   }
 }
