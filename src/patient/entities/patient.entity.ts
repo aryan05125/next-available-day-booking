@@ -27,13 +27,13 @@ export class Patient {
   @Column()
   doctorId: number;
 
-  @ManyToOne(() => Doctor, (doctor) => doctor.patients, {
+   @ManyToOne(() => Doctor, (doctor) => doctor.patients, {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'doctorId' })
   doctor: Doctor;
 
-  @OneToMany(
+   @OneToMany(
     () => Appointment,
     (appointment) => appointment.patient,
   )

@@ -19,28 +19,28 @@ export class Doctor {
   @Column({ nullable: true })
   specialization: string;
 
-  @Column('simple-array')
+   @Column('simple-array')
   availableDays: string[];
 
-  @Column('simple-array')
+   @Column('simple-array')
   weeklyOff: string[];
 
-  @Column()
+   @Column()
   startTime: string;
 
-  @Column()
+   @Column()
   endTime: string;
 
-  @Column()
+   @Column()
   slotDuration: number;
 
-  @Column({ default: 0 })
+   @Column({ default: 0 })
   totalSlots: number;
 
-  @Column({ default: 0 })
+   @Column({ default: 0 })
   bookedSlots: number;
 
-  @Column({ default: 0 })
+   @Column({ default: 0 })
   availableSlots: number;
 
   @Column({ default: false })
@@ -49,13 +49,13 @@ export class Doctor {
   @Column({ nullable: true })
   manualCapacity: number;
 
-  @OneToMany(
+   @OneToMany(
     () => Patient,
     (patient) => patient.doctor,
   )
   patients: Patient[];
 
-  @OneToMany(
+   @OneToMany(
     () => Appointment,
     (appointment) => appointment.doctor,
   )
