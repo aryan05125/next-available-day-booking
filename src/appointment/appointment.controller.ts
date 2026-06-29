@@ -32,13 +32,23 @@ export class AppointmentController {
     );
   }
 
+  // ✅ નવો એન્ડપોઇન્ટ: GET /appointment/doctor/:doctorId/next-available
+  @Get('doctor/:doctorId/next-available')
+  getNextAvailable(
+    @Param('doctorId') doctorId: string,
+  ) {
+    return this.appointmentService.getNextAvailableAvailability(
+      Number(doctorId),
+    );
+  }
+
   @Post('confirm')
   confirmBooking(
     @Body() createAppointmentDto: CreateAppointmentDto,
   ) {
     const { doctorId, patientId, appointmentTime, slotTime, appointmentDate } = createAppointmentDto;
     
-     const finalSlotTime = slotTime || appointmentTime;
+    const finalSlotTime = slotTime || appointmentTime;
 
     return this.appointmentService.bookAppointment(
       Number(doctorId),
