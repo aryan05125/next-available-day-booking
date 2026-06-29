@@ -32,8 +32,7 @@ export class AppointmentController {
     );
   }
 
-  // ✅ નવો એન્ડપોઇન્ટ: GET /appointment/doctor/:doctorId/next-available
-  @Get('doctor/:doctorId/next-available')
+   @Get('doctor/:doctorId/next-available')
   getNextAvailable(
     @Param('doctorId') doctorId: string,
   ) {

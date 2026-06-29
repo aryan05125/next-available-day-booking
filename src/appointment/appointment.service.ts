@@ -23,7 +23,7 @@ export class AppointmentService {
     private readonly patientRepository: Repository<Patient>,
   ) {}
 
-  async getDoctorAvailability(doctorId: number) {
+   async getDoctorAvailability(doctorId: number) {
     const doctor = await this.doctorRepository.findOne({
       where: { id: doctorId },
     });
@@ -31,6 +31,15 @@ export class AppointmentService {
     if (!doctor) {
       throw new NotFoundException('Doctor not found');
     }
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todayBookingsCount = await this.appointmentRepository.count({
+      where: {
+        doctor: { id: doctorId },
+        appointmentDate: Raw((alias) => `TO_CHAR(${alias}, 'YYYY-MM-DD') = :date`, { date: todayStr }),
+      },
+    });
+
     return {
       doctorId: doctor.id,
       doctorName: doctor.name,
@@ -49,30 +58,26 @@ export class AppointmentService {
 
       slots: {
         totalSlots: doctor.totalSlots,
-        bookedSlots: doctor.bookedSlots,
-        availableSlots: doctor.availableSlots,
+        bookedSlots: todayBookingsCount, 
+        availableSlots: Math.max(0, doctor.totalSlots - todayBookingsCount), // ડાયનેમિક કાઉન્ટ
       },
     };
   }
 
-  // 🚀 ઇન્ટરનલ હેલ્પર ફંક્શન જે એડવાન્સ ૩૦ દિવસનું લોજિક રન કરે છે
-  private async getAdvancedNextAvailable(doctor: Doctor, startDate: Date) {
+   private async getAdvancedNextAvailable(doctor: Doctor, startDate: Date) {
     let nextDate = new Date(startDate);
     
-    // ✅ ૧. આજની જ તારીખથી ચેકિંગ શરૂ કરવા માટે i = 0 થી શરૂ કર્યું (Loop through upcoming 30 days sequentially)
-    for (let i = 0; i < 30; i++) {
+     for (let i = 0; i < 30; i++) {
       if (i > 0) {
         nextDate.setDate(nextDate.getDate() + 1);
       }
       
       const dayName = nextDate.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
       
-      // ✅ ૨. Skip doctor's weekly off / non-working days
-      if (doctor.availableDays.includes(dayName) && !doctor.weeklyOff.includes(dayName)) {
+       if (doctor.availableDays.includes(dayName) && !doctor.weeklyOff.includes(dayName)) {
         const dateString = nextDate.toISOString().split('T')[0];
 
-        // ✅ 🔑 ૩. Count booked appointments for each day sequentially
-        const bookedAppointments = await this.appointmentRepository.find({
+         const bookedAppointments = await this.appointmentRepository.find({
           where: {
             doctor: { id: doctor.id },
             appointmentDate: Raw((alias) => `TO_CHAR(${alias}, 'YYYY-MM-DD') = :date`, { date: dateString }),
@@ -82,10 +87,7 @@ export class AppointmentService {
 
         const bookedSlotsCount = bookedAppointments.length;
 
-        // ✅ ૪. Check if at least one slot is available (Count check)
         if (bookedSlotsCount < doctor.totalSlots) {
-          
-          // ડોક્ટરના આખા દિવસના બધા પોસિબલ સ્લોટ્સ જનરેટ કરો
           const allSlots: string[] = [];
           let current = new Date(`2000-01-01T${doctor.startTime}:00`);
           const end = new Date(`2000-01-01T${doctor.endTime}:00`);
@@ -101,19 +103,13 @@ export class AppointmentService {
             current.setMinutes(current.getMinutes() + doctor.slotDuration);
           }
 
-          // ઓલરેડી બુક થઈ ગયેલા ટાઈમ સ્લોટ્સનું લિસ્ટ બનાવો
           const bookedTimes = bookedAppointments.map(app => app.appointmentTime.substring(0, 5));
-
-          // ✅ ૫. જે સ્લોટ બુક નથી થયા (Available slots) તેને ફિલ્ટર કરો
           const availableSlots = allSlots.filter(slot => !bookedTimes.includes(slot));
 
-          // જો કોઈ વેલિડ સ્લોટ મળી જાય તો જ રિટર્ન કરો
           if (availableSlots.length > 0) {
             return {
-              // ✅ ૬. Return first available date
-              nextAvailableDate: dateString,
-              // ✅ ૭. Return available slot(s) - પહેલો ઉપલબ્ધ સ્લોટ અને બાકીના ખાલી સ્લોટ્સ
-              nextAvailableSlot: availableSlots[0],
+               nextAvailableAppointmentDay: dateString,
+               nextAvailableSlot: availableSlots[0],
               allAvailableSlotsOnThatDay: availableSlots,
             };
           }
@@ -122,13 +118,13 @@ export class AppointmentService {
     }
     
     return {
-      nextAvailableDate: 'No upcoming working days with free slots scheduled in next 30 days',
+      nextAvailableAppointmentDay: 'No upcoming working days with free slots scheduled in next 30 days',
       nextAvailableSlot: 'N/A',
       allAvailableSlotsOnThatDay: [],
     };
   }
 
-  async getTodayAvailability(doctorId: number) {
+   async getTodayAvailability(doctorId: number) {
     const doctor = await this.doctorRepository.findOne({
       where: { id: doctorId },
     });
@@ -144,8 +140,7 @@ export class AppointmentService {
 
     const isWorkingToday = doctor.availableDays.includes(today);
 
-    // ❌ જો ડોક્ટર આજે અવેલેબલ ન હોય તો આજથી જ આગામી દિવસો શોધશે
-    if (!isWorkingToday) {
+     if (!isWorkingToday) {
       const nextData = await this.getAdvancedNextAvailable(doctor, todayDate);
       return {
         available: false,
@@ -154,8 +149,16 @@ export class AppointmentService {
       };
     }
 
-    // ❌ જો આજના સ્લોટ્સ ફૂલ થઈ ગયા હોય તો આજથી જ આગળ સર્ચ કરશે
-    if (doctor.availableSlots <= 0) {
+     const todayStr = todayDate.toISOString().split('T')[0];
+    const todayAppointments = await this.appointmentRepository.find({
+      where: {
+        doctor: { id: doctor.id },
+        appointmentDate: Raw((alias) => `TO_CHAR(${alias}, 'YYYY-MM-DD') = :date`, { date: todayStr }),
+      },
+      select: ['appointmentTime'],
+    });
+
+     if (todayAppointments.length >= doctor.totalSlots) {
       const nextData = await this.getAdvancedNextAvailable(doctor, todayDate);
       return {
         available: false,
@@ -164,13 +167,12 @@ export class AppointmentService {
       };
     }
 
-    // ✅ જો આજે સ્લોટ્સ અવેલેબલ હોય તો આજના સ્લોટ્સ જનરેટ કરીને આપશે
-    const slots: string[] = [];
+     const allSlots: string[] = [];
     let current = new Date(`2000-01-01T${doctor.startTime}:00`);
     const end = new Date(`2000-01-01T${doctor.endTime}:00`);
 
     while (current < end) {
-      slots.push(
+      allSlots.push(
         current.toLocaleTimeString([], {
           hour: '2-digit',
           minute: '2-digit',
@@ -180,19 +182,21 @@ export class AppointmentService {
       current.setMinutes(current.getMinutes() + doctor.slotDuration);
     }
 
+    const bookedTimes = todayAppointments.map(app => app.appointmentTime.substring(0, 5));
+    const finalAvailableSlots = allSlots.filter(slot => !bookedTimes.includes(slot));
+
     return {
       available: true,
       doctorId: doctor.id,
       doctorName: doctor.name,
       today,
-      availableSlots: doctor.availableSlots,
-      slots,
+      availableSlots: finalAvailableSlots.length,
+      slots: finalAvailableSlots,
       canBook: true,
     };
   }
 
-  // ✅ નવો એન્ડપોઇન્ટ હેન્ડલ કરવા માટેની પબ્લિક મેથડ
-  async getNextAvailableAvailability(doctorId: number) {
+   async getNextAvailableAvailability(doctorId: number) {
     const doctor = await this.doctorRepository.findOne({
       where: { id: doctorId },
     });
@@ -211,7 +215,7 @@ export class AppointmentService {
     };
   }
 
-  async bookAppointment(doctorId: number, patientId: number, slotTime: string, appointmentDate: Date) {
+   async bookAppointment(doctorId: number, patientId: number, slotTime: string, appointmentDate: Date) {
     const doctor = await this.doctorRepository.findOne({ where: { id: doctorId } });
     if (!doctor) {
       throw new NotFoundException('Doctor not found');
@@ -231,10 +235,7 @@ export class AppointmentService {
       throw new BadRequestException(`Doctor is not available on ${dayOfWeek}`);
     }
 
-    if (doctor.availableSlots <= 0) {
-      throw new BadRequestException('No slots available for this doctor today');
-    }
-
+ 
     const validSlots: string[] = [];
     let current = new Date(`2000-01-01T${doctor.startTime}:00`);
     const end = new Date(`2000-01-01T${doctor.endTime}:00`);
@@ -290,10 +291,7 @@ export class AppointmentService {
 
     const savedAppointment = await this.appointmentRepository.save(appointment);
 
-    doctor.bookedSlots += 1;
-    doctor.availableSlots -= 1;
-    await this.doctorRepository.save(doctor);
-
+ 
     return {
       message: 'Appointment successfully booked!',
       appointment: savedAppointment,
