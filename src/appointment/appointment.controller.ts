@@ -23,6 +23,7 @@ export class AppointmentController {
     );
   }
 
+  // ✅ આ એન્ડપોઇન્ટ હવે સર્વિસના નવા લોજિક મુજબ જો સ્લોટ્સ ફૂલ હશે તો ટોકન નંબર અને રિપોર્ટિંગ ટાઈમ સાથેનો નવો રિસ્પોન્સ આપશે
   @Get('doctor/:doctorId/today-availability')
   getTodayAvailability(
     @Param('doctorId') doctorId: string,
@@ -32,7 +33,7 @@ export class AppointmentController {
     );
   }
 
-   @Get('doctor/:doctorId/next-available')
+  @Get('doctor/:doctorId/next-available')
   getNextAvailable(
     @Param('doctorId') doctorId: string,
   ) {
